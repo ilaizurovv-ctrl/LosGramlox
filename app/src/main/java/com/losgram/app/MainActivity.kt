@@ -1677,56 +1677,110 @@ private fun LosGramGiftMarketScreen(recipient: String, onBack: () -> Unit) {
     )
     var category by remember { mutableStateOf("Все") }
     var selected by remember { mutableStateOf<Gift?>(null) }
+    var sendingGift by remember { mutableStateOf<Gift?>(null) }
+    var animationProgress by remember { mutableStateOf(0f) }
     var notice by remember { mutableStateOf("") }
+    val giftScale by animateFloatAsState(
+        targetValue = if (sendingGift != null) 1f else 0.72f,
+        animationSpec = tween(850, easing = FastOutSlowInEasing),
+        label = "gift-send-scale"
+    )
+    val giftRotation by animateFloatAsState(
+        targetValue = if (sendingGift != null) 360f else -18f,
+        animationSpec = tween(1500, easing = FastOutSlowInEasing),
+        label = "gift-send-rotation"
+    )
+    LaunchedEffect(sendingGift) {
+        if (sendingGift != null) {
+            animationProgress = 0f
+            delay(180)
+            animationProgress = 1f
+            delay(1650)
+            sendingGift = null
+            notice = "Анимация отправки подарка показана для $recipient. Реальная покупка, списание ⭐ и доставка NFT пока не подключены."
+        } else {
+            animationProgress = 0f
+        }
+    }
     val visible = gifts.filter { category == "Все" || it.category == category }
     Surface(Modifier.fillMaxSize(), color = Color(0xFF0E1621)) {
-        Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF202B36)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", color = Blue, fontSize = 32.sp, modifier = Modifier.clickable { onBack() }.padding(end = 12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Маркет подарков", color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text("Получатель: " + recipient, color = Color(0xFF9EABB7), fontSize = 12.sp)
-                }
-                Text("✕", color = White, fontSize = 20.sp, modifier = Modifier.clickable { onBack() }.padding(8.dp))
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
-                Spacer(Modifier.height(16.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF1B2A3A)).padding(18.dp)) {
-                    Text("🎁", fontSize = 38.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Подарите эмоции", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text("Выберите подарок для пользователя " + recipient, color = Color(0xFFBDCAD6), fontSize = 14.sp)
-                }
-                Spacer(Modifier.height(18.dp))
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF202B36)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("Все", "Обычные", "Коллекционные").forEach { tab ->
-                        Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(if (category == tab) Color(0xFF355D80) else Color.Transparent)
-                            .clickable { category = tab }.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
-                            Text(tab, color = White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF202B36)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("‹", color = Blue, fontSize = 32.sp, modifier = Modifier.clickable { onBack() }.padding(end = 12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Маркет подарков", color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Text("Получатель: " + recipient, color = Color(0xFF9EABB7), fontSize = 12.sp)
                     }
+                    Text("✕", color = White, fontSize = 20.sp, modifier = Modifier.clickable { onBack() }.padding(8.dp))
                 }
-                Spacer(Modifier.height(16.dp))
-                Text(if (category == "Коллекционные") "Коллекционные подарки" else "Подарки", color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(10.dp))
-                visible.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pair.forEach { gift ->
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(Color(0xFF202B36))
-                                .clickable { selected = gift }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFF17212B)), contentAlignment = Alignment.Center) {
-                                    Text(gift.emoji, fontSize = 62.sp)
-                                }
-                                Spacer(Modifier.height(9.dp))
-                                Text(gift.title, color = White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                Text(if (gift.category == "Коллекционные") "Коллекционный подарок" else "Подарок LosGram", color = Color(0xFF9EABB7), fontSize = 11.sp)
-                                Spacer(Modifier.height(8.dp))
-                                Text("⭐ " + gift.price, color = Color(0xFFFFC65C), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
+                    Spacer(Modifier.height(16.dp))
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF1B2A3A)).padding(18.dp)) {
+                        Text("🎁", fontSize = 38.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Подарите эмоции", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text("Выберите подарок для пользователя " + recipient, color = Color(0xFFBDCAD6), fontSize = 14.sp)
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF202B36)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Все", "Обычные", "Коллекционные").forEach { tab ->
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(if (category == tab) Color(0xFF355D80) else Color.Transparent)
+                                .clickable { category = tab }.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
+                                Text(tab, color = White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(16.dp))
+                    Text(if (category == "Коллекционные") "Коллекционные подарки" else "Подарки", color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    visible.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            pair.forEach { gift ->
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(Color(0xFF202B36))
+                                    .clickable { selected = gift }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFF17212B)), contentAlignment = Alignment.Center) {
+                                        Text(gift.emoji, fontSize = 62.sp)
+                                    }
+                                    Spacer(Modifier.height(9.dp))
+                                    Text(gift.title, color = White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    Text(if (gift.category == "Коллекционные") "Коллекционный подарок" else "Подарок LosGram", color = Color(0xFF9EABB7), fontSize = 11.sp)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("⭐ " + gift.price, color = Color(0xFFFFC65C), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
+            }
+            if (sendingGift != null) {
+                Box(Modifier.fillMaxSize().background(Color(0xE6101722)), contentAlignment = Alignment.Center) {
+                    Column(Modifier.fillMaxWidth().padding(28.dp).clip(RoundedCornerShape(28.dp))
+                        .background(Color(0xFF202D3D)).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("LOS GRAM • GIFT", color = Color(0xFFFFD477), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(18.dp))
+                        Box(Modifier.size(184.dp), contentAlignment = Alignment.Center) {
+                            Text("✨", fontSize = 34.sp, modifier = Modifier.align(Alignment.TopStart))
+                            Text("✦", color = Color(0xFFFFD477), fontSize = 30.sp, modifier = Modifier.align(Alignment.BottomEnd))
+                            Text(sendingGift!!.emoji, fontSize = 104.sp, modifier = Modifier.graphicsLayer {
+                                scaleX = giftScale
+                                scaleY = giftScale
+                                rotationZ = giftRotation
+                                translationY = -animationProgress * 38f * density
+                            })
+                        }
+                        Text(sendingGift!!.title, color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Подарок летит к получателю", color = Color(0xFFBDCAD6), fontSize = 14.sp)
+                        Spacer(Modifier.height(18.dp))
+                        LinearProgressIndicator(progress = { animationProgress }, modifier = Modifier.fillMaxWidth(),
+                            color = Color(0xFFFFC65C), trackColor = Color(0xFF39495B))
+                        Spacer(Modifier.height(12.dp))
+                        Text("Для $recipient", color = Color(0xFFFFD477), fontSize = 13.sp)
+                    }
                 }
             }
         }
@@ -1734,10 +1788,12 @@ private fun LosGramGiftMarketScreen(recipient: String, onBack: () -> Unit) {
     selected?.let { gift ->
         AlertDialog(onDismissRequest = { selected = null }, title = { Text("Отправить " + gift.title + "?") },
             text = { Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(gift.emoji, fontSize = 64.sp); Text("Получатель: " + recipient); Text("Стоимость: ⭐ " + gift.price)
-                Text("Покупка и доставка пока требуют подключения серверной операции.")
+                Text(gift.emoji, fontSize = 64.sp)
+                Text("Получатель: " + recipient)
+                Text("Стоимость: ⭐ " + gift.price)
+                Text("Покажем анимацию отправки. Реальная покупка и доставка пока не подключены.")
             } },
-            confirmButton = { TextButton(onClick = { selected = null; notice = "Подарок выбран. Отправка будет доступна после подключения покупки и доставки." }) { Text("Понятно") } },
+            confirmButton = { TextButton(onClick = { sendingGift = gift; selected = null }) { Text("Показать анимацию") } },
             dismissButton = { TextButton(onClick = { selected = null }) { Text("Назад") } })
     }
     if (notice.isNotBlank()) AlertDialog(onDismissRequest = { notice = "" }, text = { Text(notice) },
