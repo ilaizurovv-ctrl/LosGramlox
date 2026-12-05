@@ -47,11 +47,21 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okhttp3.Response
+import java.util.concurrent.TimeUnit
 
 private const val API_BASE_URL = "https://losgram-api.onrender.com"
 private const val TELEGRAM_BOT_URL = "https://t.me/LosGram_Bot"
 private const val PREFS = "losgram_session"
 private const val TOKEN_KEY = "access_token"
+
+private val realtimeClient = OkHttpClient.Builder()
+    .pingInterval(25, TimeUnit.SECONDS)
+    .build()
 
 private val Navy = Color(0xFF171717)
 private val Panel = Color(0xFF222222)
@@ -705,7 +715,28 @@ private fun ConversationScreen(session: LoginSession, chat: ChatItem, onBack: ()
         return
     }
 
-    LaunchedEffect(chat.id) {
+    DisposableEffect(chat.id, session.token) {
+        val wsUrl = API_BASE_URL.replaceFirst("https://", "wss://").trimEnd('/') +
+            "/ws?token=" + Uri.encode(session.token)
+        val request = Request.Builder().url(wsUrl).build()
+        val socket = realtimeClient.newWebSocket(request, object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                try {
+                    val event = JSONObject(text)
+                    if (event.optInt("conversation_id") == chat.id) {
+                        scope.launch {
+                            try { reload(); error = "" }
+                            catch (e: Exception) { error = e.message ?: "Не удалось обновить сообщения" }
+                            finally { loading = false }
+                        }
+                    }
+                } catch (_: Exception) { }
+            }
+        })
+        onDispose { socket.close(1000, "chat closed") }
+    }
+
+    LaunchedEffect(chat.id, session.token) {
         try {
             while (true) {
                 try {
@@ -714,7 +745,8 @@ private fun ConversationScreen(session: LoginSession, chat: ChatItem, onBack: ()
                     error = ""
                 } catch (e: Exception) { error = e.message ?: "Не удалось загрузить сообщения" }
                 finally { loading = false }
-                delay(1800)
+                // WebSocket delivers new messages immediately; polling remains as a recovery path.
+                delay(10000)
             }
         } catch (_: kotlinx.coroutines.CancellationException) { }
     }
