@@ -1,37 +1,34 @@
 # LosGram
 
-Android messenger starter built with Kotlin and Jetpack Compose.
+**LosGram** — самостоятельный Android-мессенджер. Это оригинальный проект: собственное приложение, сервер и интерфейс под брендом LosGram. Мы не выдаём его за официальный Telegram и не используем чужой брендинг.
 
-## Current status
-
-This repository contains the first UI prototype only. It includes a dark messenger-style interface, LosGram branding, Contacts/Chats/Calls tabs, search over demo chats, and sample conversations.
-
-## Android project
-
-Open this repository folder in Android Studio, allow Gradle sync, then run the `app` configuration on an Android device or emulator.
-
-- Package: `com.losgram.app`
-- Version: `0.1.0`
-- Min Android: API 24
-- Compile SDK: 35
-
-## Not implemented yet
-
-Real accounts, backend API, persistent messages, file uploads, push notifications, voice/video calls, and end-to-end encryption. Do not use this prototype for real private conversations.
-
-## Planned architecture
+## Текущая платформа
 
 - Android: Kotlin + Jetpack Compose
+- Application ID: `com.losgram.app`
+- Минимальная версия Android: 7.0 (API 24)
 - Backend: Python + FastAPI
 - Database: PostgreSQL
-- Realtime: WebSocket
-- Push: Firebase Cloud Messaging
-- Media: S3-compatible object storage
+- Планируемый realtime-канал: WebSocket
+- NFT-подарки: TON через TON Connect; приложение не хранит seed-фразы и приватные ключи пользователей.
 
-Development will proceed in small MVP stages, starting with authentication and one-to-one messaging.
+## Сборка Android
 
-## Backend (new)
+GitHub Actions собирает debug APK на каждом push в `main` и `losgram-original`, а также при ручном запуске workflow.
 
-A FastAPI + PostgreSQL backend foundation is in `backend/`. It includes phone-code authentication scaffolding, JWT sessions, user profiles/search, direct conversations, message history, and WebSocket message events.
+После успешной сборки APK доступен в Actions → соответствующий запуск → Artifacts → `LosGram-debug-apk`. Это тестовая debug-сборка, не production-релиз.
 
-See [backend/README.md](backend/README.md) for setup and API details. The development OTP shortcut is not real SMS; production login is deliberately disabled until an SMS provider is configured. This backend is an early MVP foundation and has not yet been deployed or security-reviewed.
+## План разработки
+
+1. Стабильная Android-сборка и базовая навигация.
+2. Регистрация и вход, профиль пользователя и управление сессией.
+3. Личные чаты, доставка сообщений в реальном времени и история.
+4. Группы, каналы, поиск, вложения и уведомления.
+5. Голосовые и видеозвонки.
+6. TON Connect и NFT-подарки.
+7. Проверки безопасности, тестирование и подготовка production-релиза.
+
+## Важные ограничения
+
+Пока функции не прошли тестирование и проверку безопасности, LosGram следует считать развивающимся проектом. Не используйте его для хранения секретов или переписки, требующей гарантированной сквозной защиты. Debug APK предназначен только для тестирования.
+
